@@ -57,6 +57,7 @@ for w in ([[is mine better worries worry pls plz rez res pst tips cool nice sure
 	sorry thanks hi hey bye come came going gone went done make made take took give gave want wanted said say tell told why who
 	how when where which while really very much many more most some any every all just only also still again ever never always
 	selling buying price cheap each per stack stacks boost run runs carry mats gold silver copper water food ports port tip tips
+	sale sales today tonight ends ended deal deals pissed bro dude
 	quest boss dead died die kill killed tank heal dps group raid guild join leave left right online offline afk inv invite pst]]):gmatch("%S+") do
 	EN_STRONG[w] = true
 end
@@ -73,9 +74,10 @@ local function PKey(w)
 	repeat w, n = w:gsub("(%a)%1", "%1") until n == 0 -- double letters count once
 	return w
 end
-local pkIndex, delIndex
+local pkIndex, delIndex, phraseWords
 local function BuildFuzzy()
-	pkIndex, delIndex = {}, {}
+	pkIndex, delIndex, phraseWords = {}, {}, {}
+	for key in pairs(P) do for x in key:gmatch("%S+") do phraseWords[x] = true end end
 	local function addDel(k, word)
 		for i = 1, #k do
 			local d = k:sub(1, i - 1) .. k:sub(i + 1)
@@ -98,6 +100,9 @@ end
 local function Fix(w)
 	if #w < 4 or W[w] or V[w] or not w:find("^[%a\195\177]+$") then return nil end
 	if not pkIndex then BuildFuzzy() end
+	if phraseWords[w] then return nil end -- part of a known phrase ("ya merito", "ponte las pilas")
+	local stem = w:match("^(.-)e?s$")
+	if stem and (W[stem] or W[w:sub(1, -2)]) then return nil end -- plural of a known word ("morros")
 	local k = PKey(w)
 	if pkIndex[k] then return pkIndex[k] end
 	if #k < 5 then return nil end
@@ -250,7 +255,8 @@ end
 local WHOLE = { llamo = "(my name's) - correcting the spelling", lamo = "(my name's)" }
 function ns.ToEnglish(msg)
 	local whole = Norm(msg):gsub("[%p%s]+", "")
-	if WHOLE[whole] then return WHOLE[whole], 1 end
+	local extra = ns.WHOLE_EXTRA and ns.WHOLE_EXTRA[whole]
+	if WHOLE[whole] or extra then return WHOLE[whole] or extra, 1 end
 	local toks = Tokenize(msg)
 	local out = {}       -- { text=, pos= }
 	local known, total = 0, 0
@@ -287,6 +293,8 @@ function ns.ToEnglish(msg)
 					local key = table.concat(parts, " ")
 					local ph = P[key]
 					-- a single word that is also a verb form after "no" is handled as a verb instead
+					local after = toks[i + len] and toks[i + len].w
+					if ph and parts[len] == "bien" and after and W[after] and W[after][2] == "a" then ph = nil end
 					if ph and not (len == 1 and V[w] and out[#out] and out[#out].neg) then
 						emit(ph, "phrase"); known = known + len; total = total + len - 1
 						i = i + len; done = true; sentenceStart = false
@@ -319,7 +327,7 @@ function ns.ToEnglish(msg)
 					known = known + 2; total = total + 1
 					i = i + 2
 				-- 4. subject pronoun + verb -> drop the pronoun if the verb already says it; use "he needs" for 3rd person
-				elseif SUBJECT_PRONOUN[w] and nxt and V[nxt] and not P[w] then
+				elseif SUBJECT_PRONOUN[w] and nxt and V[nxt] and not P[w] and not (w == "el" and W[nxt] and W[nxt][2] == "n") then
 					local e = V[nxt]
 					local subj = SUBJECT_PRONOUN[w]
 					if e[5] == "f3" and e[3] then
@@ -338,10 +346,13 @@ function ns.ToEnglish(msg)
 					if amb then
 						if not nxt then text = amb[3] or amb[1]
 						elseif (amb.nounOnly and W[nxt] and W[nxt][2] == "n") or (not amb.nounOnly and (IsNounish(nxt) or (P[nxt] and not V[nxt]))) then text = amb[2]
-						elseif w == "el" and V[nxt] then text = "he"
+						elseif w == "el" and V[nxt] and not (W[nxt] and W[nxt][2] == "n") then text = "he"
 						else text = amb[1] end
 						pos = "f"
-					elseif W[w] and not (V[w] and (SUBJECT_PRONOUN[toks[i - 1] and toks[i - 1].w or ""])) then
+					elseif w == "bien" and nxt and W[nxt] and W[nxt][2] == "a" then
+						text, pos = "really", "f"
+					elseif W[w] and not (V[w] and SUBJECT_PRONOUN[toks[i - 1] and toks[i - 1].w or ""]
+						and not (toks[i - 1].w == "el" and W[w][2] == "n")) then
 						text, pos = W[w][1], W[w][2]
 					elseif V[w] then
 						local e = V[w]

@@ -2,10 +2,11 @@
 ## Title: StuperTranslate
 ## Notes: Rough English translations under Spanish chat messages, a window to copy them into a full translator, and /es to reply in Spanish.
 ## Author: Tim
-## Version: 1.2.0
+## Version: 1.3.0
 ## SavedVariables: StuperTranslateDB
 ## IconTexture: Interface\AddOns\StuperTranslate\StuperTranslate.tga
 
 Data.lua
 Engine.lua
+Slang.lua
 StuperTranslate.lua

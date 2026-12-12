@@ -4,6 +4,8 @@ Understand Spanish speakers in your group in WoW Forever. A rough English transl
 
 WoW addons can't use the internet, so this uses its own dictionary of everyday and gamer Spanish: about 2,800 words, 31,000 verb forms and 570 common phrases, including slang like `q`, `xq`, `tmb`, `porfa`, `ntp` and `jaja`. It also catches common misspellings, so `cervesa`, `me lammo Sam` or `nesesito aiuda` still come through as "beer", "my name is Sam" and "I need help". People's names are left alone. The translations are rough but quick. When one isn't clear, use **Copy** and paste the message into Google Translate.
 
+It knows **Mexican slang** too: `qué onda`, `wey`, `carnal`, `chido`, `qué padre`, `neta`, `no mames`, `aguas`, `sale`, `ni modo`, `al rato`, `de volada`, `ahorita`, `chela`, `lana`, `me vale`, `te rifaste`, `ponte las pilas` and a few hundred more. They're in `Slang.lua`, which is easy to add to.
+
 ## What it looks like
 
 ```
