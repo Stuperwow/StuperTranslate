@@ -2,7 +2,7 @@
 
 Understand Spanish speakers in your group in WoW Forever. A rough English translation appears right under each Spanish message, and you can reply in Spanish with one command.
 
-WoW addons can't use the internet, so this uses its own dictionary of everyday and gamer Spanish: about 2,100 words, 29,000 verb forms and 500 common phrases, including slang like `q`, `xq`, `tmb`, `porfa`, `ntp` and `jaja`. It also catches common misspellings, so `cervesa` or `nesesito aiuda` still come through as "beer" and "I need help". The translations are rough but quick. When one isn't clear, use **Copy** and paste the message into Google Translate.
+WoW addons can't use the internet, so this uses its own dictionary of everyday and gamer Spanish: about 2,800 words, 31,000 verb forms and 570 common phrases, including slang like `q`, `xq`, `tmb`, `porfa`, `ntp` and `jaja`. It also catches common misspellings, so `cervesa`, `me lammo Sam` or `nesesito aiuda` still come through as "beer", "my name is Sam" and "I need help". People's names are left alone. The translations are rough but quick. When one isn't clear, use **Copy** and paste the message into Google Translate.
 
 ## What it looks like
 

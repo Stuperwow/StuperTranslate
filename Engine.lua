@@ -18,6 +18,11 @@ local function Norm(s)
 	return s:lower()
 end
 ns.Norm = Norm
+local function NormKeep(s)
+	return (s:gsub("[\194\195][\128-\191]", function(c) return ACCENTS[c] or c end))
+end
+-- a word right after these is a name: "me llamo Sam", "soy Juan"
+local NAME_CUE = { llamo = true, llama = true, llamas = true, lamo = true, yamo = true, soy = true }
 
 local function HasSpanishMarks(s)
 	return s:find("\195[\161\169\173\179\186\177\145]") or s:find("\194[\191\161]")
@@ -46,14 +51,27 @@ for w in ([[the and you is are i to of for with it that what have has this was w
 	need needs drink eat run kill attack help come let lets res rez dps ty thx np kk]]):gmatch("%S+") do
 	EN_STRONG[w] = true
 end
+EN_STRONG.me, EN_STRONG.a, EN_STRONG.no, EN_STRONG.so = nil, nil, nil, nil
+for w in ([[is mine better worries worry pls plz rez res pst tips cool nice sure thing real there hello then them these those will
+	would could should get got see saw know think time good bad great best worst well yeah yep nope lol omg wtf idk brb gtg ty thx
+	sorry thanks hi hey bye come came going gone went done make made take took give gave want wanted said say tell told why who
+	how when where which while really very much many more most some any every all just only also still again ever never always
+	selling buying price cheap each per stack stacks boost run runs carry mats gold silver copper water food ports port tip tips
+	quest boss dead died die kill killed tank heal dps group raid guild join leave left right online offline afk inv invite pst]]):gmatch("%S+") do
+	EN_STRONG[w] = true
+end
+-- words that are just as normal in English chat as in Spanish: never enough on their own
+local BOTH = { no = true, la = true, me = true, a = true, so = true, se = true, si = true, ok = true, mas = true, mi = true, ya = true, lo = true, e = true, o = true, y = true }
 
 ------------------------------------------------------------------------
 -- Misspellings: "cervesa", "vervesa", "nesesito", "aiuda" -> the dictionary word
 ------------------------------------------------------------------------
 local function PKey(w)
 	w = w:gsub("([^c])h", "%1"):gsub("^h", ""):gsub("qu([ei])", "k%1"):gsub("c([ei])", "s%1"):gsub("z", "s"):gsub("c", "k")
-		:gsub("v", "b"):gsub("ll", "y"):gsub("x", "ks"):gsub("w", "gu"):gsub("i([aeou])", "y%1")
-	return (w:gsub("(%a)%1+", "%1"))
+		:gsub("v", "b"):gsub("ll", "l"):gsub("x", "ks"):gsub("w", "gu"):gsub("i([aeou])", "y%1")
+	local n
+	repeat w, n = w:gsub("(%a)%1", "%1") until n == 0 -- double letters count once
+	return w
 end
 local pkIndex, delIndex
 local function BuildFuzzy()
@@ -100,6 +118,7 @@ local function Fix(w)
 	end
 end
 ns.Fix = Fix
+function ns.PrepareFuzzy() if not pkIndex then BuildFuzzy() end end
 
 -- Rough "is this Spanish?" check: Spanish-only words and accents vs English words.
 local function Gloss(w)
@@ -111,23 +130,36 @@ local function Gloss(w)
 end
 function ns.IsSpanish(msg)
 	local text = msg:gsub("|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", " "):gsub("|[cr]%x*", "")
-	local n = Norm(text)
-	local es, en, total, known = 0, 0, 0, 0
-	for w in n:gmatch("[%a\195\177']+") do
+	local n = NormKeep(text)
+	local es, en, total, known, strict = 0, 0, 0, 0, 0
+	local seen = {}
+	local prev, first = nil, true
+	for raw in n:gmatch("[%a\195\177\195\145']+") do
+		local w = raw:lower()
 		total = total + 1
 		local enw = EN_STRONG[w]
 		local g = Gloss(w)
-		if not g and not enw then local f = Fix(w); if f then g = Gloss(f) end end -- misspelled: known, but no proof of Spanish
+		if not g and not enw then
+			local f = Fix(w)
+			if f then g = Gloss(f); es = es + 0.5 -- misspelled Spanish: some evidence
+			elseif (prev and NAME_CUE[prev]) or (raw:find("^%u") and not first) then total = total - 1 end -- a name
+		end
+		prev, first = w, false
 		-- Evidence of Spanish: a word we know that isn't English and doesn't translate to itself ("tank", "boss", "ok")
-		if not enw and (ES_STRONG[w] or (g and g:lower() ~= w)) then es = es + 1
+		if not enw and (ES_STRONG[w] or (g and g:lower() ~= w)) then
+			es = es + 1
+			if not BOTH[w] and not seen[w] then strict = strict + 1 end
+			seen[w] = true
 		elseif enw and not ES_STRONG[w] then en = en + 1 end
 		if g then known = known + 1 end
 	end
+	if total <= 0 then total = 1 end
 	if HasSpanishMarks(text) then es = es + 2 end
 	if total == 0 then return false end
 	-- Short messages: a known Spanish phrase or a single strong Spanish word is enough
 	local whole = n:gsub("[%p%s]+", " "):gsub("^ ", ""):gsub(" $", "")
-	if total <= 3 and ((P[whole] and es >= 1) or (es >= 1 and en == 0)) then return true end
+	if total <= 3 and strict >= 1 and ((P[whole] and es >= 1) or (es >= 1 and en == 0)) then return true end
+	if strict < 1 then return false end
 	return es >= 2 and es > en and known / total >= 0.5
 end
 
@@ -171,22 +203,28 @@ local function Tokenize(msg)
 	local s = msg:gsub("|c%x%x%x%x%x%x%x%x|H.-|h.-|h|r", function(l) links[#links + 1] = l; return " \1" .. #links .. "\1 " end)
 	s = s:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
 	local toks = {}
-	local norm = Norm(s)
+	local norm = NormKeep(s)
+	local sentenceFirst = true
 	for piece in norm:gmatch("%S+") do
 		local link = piece:match("^\1(%d+)\1$")
 		if link then
 			toks[#toks + 1] = { link = links[tonumber(link)] }
 		else
 			-- split off punctuation (keeping it as its own token)
-			for word, punct in piece:gmatch("([%w\195\177']*)([^%w\195\177']*)") do
-				if word ~= "" then
+			for raw, punct in piece:gmatch("([%w\195\177\195\145']*)([^%w\195\177\195\145']*)") do
+				if raw ~= "" then
+					local word = raw:lower():gsub("\195\145", "\195\177")
 					local prev = toks[#toks] and toks[#toks].w
-					local isName = prev == "llamo" or prev == "llama" or prev == "llamas" or prev == "soy" or prev == "es"
-					toks[#toks + 1] = { w = (not EN_STRONG[word] and not isName and Fix(word)) or word }
+					local cued = prev and (NAME_CUE[prev] or prev == "es")
+					local unknown = not W[word] and not V[word] and not P[word]
+					local fixed = (not EN_STRONG[word] and not cued and Fix(word))
+					local isName = unknown and not fixed and (cued or (raw:find("^%u") and not sentenceFirst))
+					toks[#toks + 1] = { w = fixed or word, name = isName and raw or nil }
+					sentenceFirst = false
 				end
 				if punct ~= "" then
 					local p = punct:gsub("[^%.!%?,;:]", "")
-					if p ~= "" then toks[#toks + 1] = { p = p:sub(1, 1) } end
+					if p ~= "" then toks[#toks + 1] = { p = p:sub(1, 1) }; if p:find("[%.!%?]") then sentenceFirst = true end end
 				end
 			end
 		end
@@ -209,7 +247,10 @@ local function VerbText(e, neg, prevOut, sentenceStart)
 	return neg and n or g
 end
 
+local WHOLE = { llamo = "(my name's) - correcting the spelling", lamo = "(my name's)" }
 function ns.ToEnglish(msg)
+	local whole = Norm(msg):gsub("[%p%s]+", "")
+	if WHOLE[whole] then return WHOLE[whole], 1 end
 	local toks = Tokenize(msg)
 	local out = {}       -- { text=, pos= }
 	local known, total = 0, 0
@@ -315,6 +356,8 @@ function ns.ToEnglish(msg)
 						local stem = w:match("^(.-)es$") or w:match("^(.-)s$")
 						if stem and W[stem] and (W[stem][2] == "n" or W[stem][2] == "a") then
 							text, pos = W[stem][1] .. (W[stem][2] == "n" and "s" or ""), W[stem][2]
+						elseif t.name then
+							text, pos = t.name, "name"
 						else
 							text, pos = w, "?"
 						end

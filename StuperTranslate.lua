@@ -293,6 +293,7 @@ ev:SetScript("OnEvent", function(_, event, a1)
 		if db.publicChannels == nil then db.publicChannels = false end
 	elseif event == "PLAYER_LOGIN" then
 		AddFilters()
+		C_Timer.After(8, function() if ns.PrepareFuzzy then ns.PrepareFuzzy() end end) -- misspelling index, built once
 	end
 end)
 
