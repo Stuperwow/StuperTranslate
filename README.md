@@ -2,7 +2,7 @@
 
 Understand Spanish speakers in your group in WoW Forever. A rough English translation appears right under each Spanish message, and you can reply in Spanish with one command.
 
-WoW addons can't use the internet, so this uses its own dictionary of gamer Spanish: about 1,300 words, 17,000 verb forms and 400 common phrases, including slang like `q`, `xq`, `tmb`, `porfa`, `ntp` and `jaja`. The translations are rough but quick. When one isn't clear, use **Copy** and paste the message into Google Translate.
+WoW addons can't use the internet, so this uses its own dictionary of everyday and gamer Spanish: about 2,100 words, 29,000 verb forms and 500 common phrases, including slang like `q`, `xq`, `tmb`, `porfa`, `ntp` and `jaja`. It also catches common misspellings, so `cervesa` or `nesesito aiuda` still come through as "beer" and "I need help". The translations are rough but quick. When one isn't clear, use **Copy** and paste the message into Google Translate.
 
 ## What it looks like
 
@@ -33,7 +33,7 @@ It's also in **AddonHub**.
 
 ## Good to know
 
-- **Replies work best with short, simple English**, the kind you'd type in group chat ("need a tank", "thanks for the group", "wait for me", "don't pull"). Long sentences come out word by word.
+- **Replies are built with real Spanish grammar**: verbs are conjugated for who's doing them, nouns get the right el/la and adjectives match, so `/es hi my name is tim` posts "hola me llamo tim" and `/es can someone summon me?` posts "¿Alguien puede invocarme?". Short, plain English still works best.
 - Messages it only partly understands (under half the words) aren't translated, so you don't get nonsense. Use `/tr copy` for those.
 - In instances and combat, the game sometimes hides chat text from addons. Those messages can't be translated until combat ends.
 
