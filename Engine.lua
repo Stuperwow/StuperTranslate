@@ -57,7 +57,21 @@ for w in ([[is mine better worries worry pls plz rez res pst tips cool nice sure
 	sorry thanks hi hey bye come came going gone went done make made take took give gave want wanted said say tell told why who
 	how when where which while really very much many more most some any every all just only also still again ever never always
 	selling buying price cheap each per stack stacks boost run runs carry mats gold silver copper water food ports port tip tips
+	dispel dispels decurse cleanse purge caster casters line sight
 	sale sales today tonight ends ended deal deals pissed bro dude
+	the and for with you your that this what need needs have had not but they them their our out up down off over about into
+	from just like can will would should could there here when then than been being because it its it's i'm you're don't can't
+	need kite kiting kited pull pulled pulling wait waiting ready lets let let's go going gonna wanna gotta one two three four
+	five six seven eight nine first next last back after before again still yet already soon later now please pls thanks
+	help drink eat food mob mobs adds add patrol pat wipe wiped rez res buff buffs debuff aggro threat taunt stun cc sheep
+	trap kick interrupt range ranged melee pet pets heals healer healers tank tanks dps loot rolled roll need greed pass
+	quest quests turn turned item items gear bag bags sell sold buy bought trade gold copper silver ore herb herbs skin leather
+	know think thought sure maybe probably yes yeah ok okay nice cool great awesome sorry thank thanks welcome friend friends
+	some any many much more most less few lot lots every each all both other another same different new old good bad better best
+	way time day night today tomorrow yesterday week again sec min hour minute minutes second seconds moment while long short
+	run running ran walk walking fly flying flight path town city zone map left right north south east west near far close
+	inside outside around behind front top bottom side middle end start started finish finished done doing does did do
+	who whom whose which why how where when what get gets getting got make makes making take takes taking give gives giving
 	quest boss dead died die kill killed tank heal dps group raid guild join leave left right online offline afk inv invite pst]]):gmatch("%S+") do
 	EN_STRONG[w] = true
 end
@@ -142,16 +156,31 @@ function ns.IsSpanish(msg)
 	for raw in n:gmatch("[%a\195\177\195\145']+") do
 		local w = raw:lower()
 		total = total + 1
+		if #raw >= 2 and #raw <= 4 and not raw:find("%l") and not text:find("^[%u%s%p%d]+$") then
+			total = total - 1; w = "" -- an acronym in an otherwise normal line ("LOS the casters", "LFM SM")
+		end
 		local enw = EN_STRONG[w]
 		local g = Gloss(w)
-		if not g and not enw then
+		local fuzzy = false
+		if not g and not enw and w ~= "" then
 			local f = Fix(w)
-			if f then g = Gloss(f); es = es + 0.5 -- misspelled Spanish: some evidence
+			if f then
+				g, fuzzy = Gloss(f), true
+				-- a long misspelled Spanish word ("cervesa", "nesesito") is decent evidence; a short one
+				-- is too easily an English word one letter off ("kite" ~ "quite")
+				if #w >= 6 then
+					es = es + 1
+					if not seen[w] then strict = strict + 1; seen[w] = true end
+				else
+					es = es + 0.5
+				end
 			elseif (prev and NAME_CUE[prev]) or (raw:find("^%u") and not first) then total = total - 1 end -- a name
 		end
 		prev, first = w, false
 		-- Evidence of Spanish: a word we know that isn't English and doesn't translate to itself ("tank", "boss", "ok")
-		if not enw and (ES_STRONG[w] or (g and g:lower() ~= w)) then
+		if fuzzy then
+			-- counted above
+		elseif not enw and (ES_STRONG[w] or (g and g:lower() ~= w)) then
 			es = es + 1
 			if not BOTH[w] and not seen[w] then strict = strict + 1 end
 			seen[w] = true
@@ -163,6 +192,8 @@ function ns.IsSpanish(msg)
 	if total == 0 then return false end
 	-- Short messages: a known Spanish phrase or a single strong Spanish word is enough
 	local whole = n:gsub("[%p%s]+", " "):gsub("^ ", ""):gsub(" $", "")
+	local compact = whole:lower():gsub(" ", "")
+	if ns.WHOLE_EXTRA and ns.WHOLE_EXTRA[compact] then return true end -- "sale", "aguas", "mande" on their own
 	if total <= 3 and strict >= 1 and ((P[whole] and es >= 1) or (es >= 1 and en == 0)) then return true end
 	if strict < 1 then return false end
 	return es >= 2 and es > en and known / total >= 0.5

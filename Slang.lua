@@ -114,5 +114,5 @@ for k, v in pairs({
 	aguas = "watch out!", sale = "ok / deal", va = "ok", sobres = "sure", mande = "what? / say again?", chale = "ugh / dang",
 	orale = "alright!", andale = "come on! / exactly!", hijole = "oh man", chin = "dang", nel = "nope", simon = "yeah",
 	neta = "seriously?", pues = "well...", arre = "ok", fierro = "let's go!", padre = "cool!", chido = "cool!",
-	estabien = "ok", tabien = "ok", bueno = "ok / well", ok = "ok", vale = "ok",
+	estabien = "ok", tabien = "ok", bueno = "ok / well", vale = "ok",
 }) do whole[k] = v end
